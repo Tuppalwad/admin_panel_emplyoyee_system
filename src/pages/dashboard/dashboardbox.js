@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import HeadingBox from '../../components/dashboard/HeadingBox';
-import ProjectStatusGraph from '../../components/dashboard/ProjectStatusGraph';
-import TeamProductivityGraph from '../../components/dashboard/TeamProductivityGraph';
-import KeyMetricsGraph from '../../components/dashboard/KeyMetricsGraph';
-import AttendanceGraph from '../../components/dashboard/AttendanceGraph';
+// import ProjectStatusGraph from '../../components/dashboard/ProjectStatusGraph';
+// import TeamProductivityGraph from '../../components/dashboard/TeamProductivityGraph';
+// import KeyMetricsGraph from '../../components/dashboard/KeyMetricsGraph';
+// import AttendanceGraph from '../../components/dashboard/AttendanceGraph';
 import { useDispatch } from 'react-redux';
 import { getDashboardCountdata } from '../../redux/actions/dashboardAction';
 import { getAssetOverview } from '../../redux/actions/assetAction';
@@ -64,29 +64,29 @@ function Dashboardbox() {
                         link="/dashboard/employee/view"
                     />
 
-                    <HeadingBox
+                    {/* <HeadingBox
                         title="Projects"
                         count={countData.onGoingProject}
                         icon="fas fa-briefcase"
                         color="from-purple-500 to-pink-500"
                         link="/dashboard/project/view"
-                    />
+                    /> */}
 
-                    <HeadingBox
+                    {/* <HeadingBox
                         title="Attendance"
                         count={countData.employeesOnLeave}
                         icon="fas fa-calendar-check"
                         color="from-green-500 to-emerald-500"
                         link="/dashboard/attendance/today_attendance"
-                    />
+                    /> */}
 
-                    <HeadingBox
+                    {/* <HeadingBox
                         title="Assets"
                         count={totalAssets}
                         icon="fas fa-laptop"
                         color="from-orange-500 to-amber-500"
                         link="/dashboard/asset/dashboard"
-                    />
+                    /> */}
 
                     {/* <HeadingBox
                         title="Pending Tasks"
@@ -98,12 +98,12 @@ function Dashboardbox() {
                 {/* </div> */}
 
             </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <AttendanceGraph />
                 <ProjectStatusGraph />
                 <TeamProductivityGraph />
                 <KeyMetricsGraph />
-            </div>
+            </div> */}
 
         </div>
     );
