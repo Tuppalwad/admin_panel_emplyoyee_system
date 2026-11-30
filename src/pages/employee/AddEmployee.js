@@ -258,12 +258,10 @@ const AddEmployee = () => {
         label="Designation"
         name="role"
         options={[
-          'CEO',
-          'CO-FOUNDER',
-          'FOUNDER',
           'HR',
-          'MANAGER',
-          'DEVELOPER'
+          'SOFTWARE ENGINEER',
+          'MARKETING',
+          'CO-FOUNDER',
         ]}
         value={formData.role}
         onChange={handleChange}

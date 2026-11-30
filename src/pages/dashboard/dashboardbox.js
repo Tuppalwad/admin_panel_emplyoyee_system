@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import HeadingBox from '../../components/dashboard/HeadingBox';
 import ProjectStatusGraph from '../../components/dashboard/ProjectStatusGraph';
-import TeamProductivityGraph from '../../components/dashboard/TeamProductivityGraph';
-import KeyMetricsGraph from '../../components/dashboard/KeyMetricsGraph';
 import AttendanceGraph from '../../components/dashboard/AttendanceGraph';
+import HrActivityChecklist from '../../components/dashboard/HrActivityChecklist';
 import { useDispatch } from 'react-redux';
 import { getDashboardCountdata } from '../../redux/actions/dashboardAction';
 import { getAssetOverview } from '../../redux/actions/assetAction';
@@ -98,11 +97,10 @@ function Dashboardbox() {
                 {/* </div> */}
 
             </div>
+            <HrActivityChecklist />
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <AttendanceGraph />
                 <ProjectStatusGraph />
-                <TeamProductivityGraph />
-                <KeyMetricsGraph />
             </div>
 
         </div>

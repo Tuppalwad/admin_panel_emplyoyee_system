@@ -11,13 +11,24 @@ const AllLeaveRequest = () => {
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selectedLeave, setSelectedLeave] = useState(null);
   const [popupVisible, setPopupVisible] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   const dispatch = useDispatch();
-  const   { leaves ,refresh} = useSelector(state => state.leaves);
+  const { leaves, refresh } = useSelector(state => state.leaves);
+  const leaveList = Array.isArray(leaves) ? leaves : [];
   
+  const loadLeaves = useCallback(async () => {
+    setLoadError('');
+    try {
+      await dispatch(getallEmpLeaves());
+    } catch {
+      setLoadError('Unable to load leave requests. Please try again.');
+    }
+  }, [dispatch]);
+
   useEffect(() => {
-    dispatch(getallEmpLeaves());
-  }, [dispatch,refresh]);
+    loadLeaves();
+  }, [loadLeaves, refresh]);
 
   const handleSearchChange = (event) => {
     setSearchTerm(event.target.value);
@@ -153,8 +164,9 @@ const AllLeaveRequest = () => {
   );
 
   // Filter leaves data
-  const filteredData = leaves.filter(leave =>
-    leave.fullName.toLowerCase().includes(searchTerm.toLowerCase()) || leave.empId.includes(searchTerm)
+  const filteredData = leaveList.filter(leave =>
+    String(leave.fullName || '').toLowerCase().includes(searchTerm.toLowerCase())
+    || String(leave.empId || '').includes(searchTerm)
   );
 
   return (
@@ -183,7 +195,7 @@ const AllLeaveRequest = () => {
             </p>
 
             <h3 className="text-lg font-bold text-yellow-700">
-              {leaves.filter(x => x.status === 'Pending').length}
+              {leaveList.filter(x => x.status === 'Pending').length}
             </h3>
           </div>
 
@@ -193,7 +205,7 @@ const AllLeaveRequest = () => {
             </p>
 
             <h3 className="text-lg font-bold text-green-700">
-              {leaves.filter(x => x.status === 'Approved').length}
+              {leaveList.filter(x => x.status === 'Approved').length}
             </h3>
           </div>
 
@@ -203,7 +215,7 @@ const AllLeaveRequest = () => {
             </p>
 
             <h3 className="text-lg font-bold text-red-700">
-              {leaves.filter(x => x.status === 'Rejected').length}
+              {leaveList.filter(x => x.status === 'Rejected').length}
             </h3>
           </div>
 
@@ -216,6 +228,15 @@ const AllLeaveRequest = () => {
 
     {/* Table */}
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+
+      {loadError && (
+        <div className="m-4 flex items-center justify-between gap-3 rounded-lg bg-red-50 border border-red-100 p-3 text-sm text-red-700" role="alert">
+          <span>{loadError}</span>
+          <button type="button" onClick={loadLeaves} className="font-semibold hover:underline">
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="px-4 py-3 border-b border-slate-200 flex justify-between items-center">
 
