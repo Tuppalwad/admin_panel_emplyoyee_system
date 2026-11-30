@@ -31,6 +31,7 @@ export const api = {
     getDashboardCount: '/getCoutData',
     getDashboardAttendancedata: '/getattendancedata',
     getDashboardProjectData: '/getprojectdata',
+    getHrActivities: '/hr-activities/today',
 
     addProject: '/addproject',
     getProject: '/getproject',

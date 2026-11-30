@@ -33,7 +33,10 @@ export const Login = (email, password) => async (dispatch) => {
   try {
     dispatch(setLoading(true));
     const res = await makeApiRequest({ method: POST, url: login, data: { email: email, password: password } });
-    localStorage.setItem('token', res.data?.data?.token);
+    const token = res.data?.data?.token;
+    if (res.data?.code === 200 && token) {
+      localStorage.setItem('token', token);
+    }
     dispatch({
       type: SET_ADMIN_INFO,
       payload: res.data?.data
@@ -86,6 +89,11 @@ export const changePassword = ( email,oldpassword,newpassword) => async (dispatc
 
 
 export const isLoggedinUser = () => async (dispatch) => {
+  const token = localStorage.getItem('token');
+  if (!token || token === 'undefined' || token === 'null') {
+    return null;
+  }
+
   try {
     dispatch(setLoading(true));
     const res = await makeApiRequest({ method: GET, url: checkuser });

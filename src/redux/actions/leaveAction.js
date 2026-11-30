@@ -6,15 +6,24 @@ import { GET, POST, api } from '../../components/healper/apiConstant';
 
 
 export const getallEmpLeaves = () => async (dispatch) => {
+    dispatch(setLoading(true));
     try {
-        dispatch(setLoading(true));
         const response = await makeApiRequest({ method: GET, url: api.getAllLeaves });
-        console.log(response.data.data);
-        dispatch({type:SET_LEAVES,payload:response.data.data});
-        dispatch(setLoading(false));
-        return response.data.data;
+        if (response.status < 200 || response.status >= 300 || response.data?.status !== 'success') {
+            throw new Error(response.data?.message || `Unable to load leave requests (HTTP ${response.status})`);
+        }
+
+        const leaves = response.data?.data;
+        if (!Array.isArray(leaves)) {
+            throw new Error('Invalid leave requests response');
+        }
+
+        dispatch({type:SET_LEAVES,payload:leaves});
+        return leaves;
     } catch (error) {
-        console.log(error);
+        console.error('Unable to load leave requests:', error);
+        throw error;
+    } finally {
         dispatch(setLoading(false));
     }
 }

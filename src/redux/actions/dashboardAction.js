@@ -32,7 +32,19 @@ export const getDashboardProject = (data) => async (dispatch) => {
         console.log(error);
         throw error;
     }
+}
 
+export const getHrActivities = async () => {
+    try {
+        const response = await makeApiRequest({ method: GET, url: api.getHrActivities });
+        if (response.data?.status !== 'success') {
+            throw new Error(response.data?.message || 'Unable to load HR activities');
+        }
+        return response.data.data;
+    } catch (error) {
+        console.error(error);
+        throw error;
+    }
 }
 
 
