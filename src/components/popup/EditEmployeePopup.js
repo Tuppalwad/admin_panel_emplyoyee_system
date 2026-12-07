@@ -1,15 +1,61 @@
 import React, { useState } from 'react';
 
-function EditEmployeePopup({ employee, onSave,onClose }) {
-  const [formData, setFormData] = useState({ ...employee });
+const DESIGNATION_OPTIONS = [
+  'Co-Founder',
+  'Founder',
+  'CEO',
+  'CTO',
+  'Project Manager',
+  'Team Lead',
+  'Software Engineer',
+  'Senior Software Engineer',
+  'Full Stack Developer',
+  'Frontend Developer',
+  'Backend Developer',
+  'Mobile App Developer',
+  'UI/UX Designer',
+  'Software Tester',
+  'QA Engineer',
+  'DevOps Engineer',
+  'HR & Admin',
+  'Marketing & Admin',
+  'Business Analyst',
+  'Intern',
+];
+
+const formatDateInput = (value) => {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toISOString().split('T')[0];
+};
+
+function EditEmployeePopup({ employee, onSave, onClose }) {
+  const [formData, setFormData] = useState({
+    ...employee,
+    dateofjoining: formatDateInput(employee?.dateOfJoining || employee?.dateofjoining),
+    employeeType: employee?.employeeType || 'Permanent',
+    status: employee?.status === true || employee?.status === 'true' || employee?.status === 'Active',
+  });
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (name === 'status') {
+      setFormData({
+        ...formData,
+        status: value === 'true',
+      });
+      return;
+    }
     setFormData({
       ...formData,
       [name]: value,
     });
   };
+
+  const roleOptions = formData.role && !DESIGNATION_OPTIONS.includes(formData.role)
+    ? [formData.role, ...DESIGNATION_OPTIONS]
+    : DESIGNATION_OPTIONS;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -86,57 +132,76 @@ function EditEmployeePopup({ employee, onSave,onClose }) {
                 <option value="FEMALE">Female</option>
               </select>
             </div>
-            <div className="mb-4">
-              <label className="block text-gray-700">Role</label>
-              {/* <input
-                type="text"
-                name="role"
-                value={formData.role}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded"
-              /> */}
+            <div className="mb-3">
+              <label className="block text-sm text-gray-700 mb-1">Designation</label>
               <select
                 name="role"
                 value={formData.role}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded"
+                className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
               >
-                <option value="CEO">CEO</option>
-                <option value="CO-FOUNDER">CO-FOUNDER</option>
-                <option value="FOUNDER">FOUNDER</option>
-                <option value="HR">HR</option>
-                <option value="MANAGER">MANAGER</option>
-                <option value="DEVELOPER">DEVELOPER</option>
-                <option value="ADMIN">Admin</option>
-                <option value="USER">User</option>
-                <option value="MANAGER">Manager</option>
-                <option value="SUPER_ADMIN">Super Admin</option>
+                {roleOptions.map((opt) => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
               </select>
             </div>
-            <div className="mb-4">
-              <label className="block text-gray-700">Work Type</label>
-                  <select 
-                  name="worktype"
-                  value={formData.worktype}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded"
-                  >
-                    <option value="WFO">WFO</option>
-                    <option value="WFH">WFH</option>
-                    <option value="Client Location">Client Location</option>
-                  </select>
+            <div className="mb-3">
+              <label className="block text-sm text-gray-700 mb-1">Work Type</label>
+              <select
+                name="worktype"
+                value={formData.worktype}
+                onChange={handleChange}
+                className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+              >
+                <option value="WFO">WFO</option>
+                <option value="WFH">WFH</option>
+                <option value="Client Location">Client Location</option>
+              </select>
+            </div>
+            <div className="mb-3">
+              <label className="block text-sm text-gray-700 mb-1">Employee Type</label>
+              <select
+                name="employeeType"
+                value={formData.employeeType || 'Permanent'}
+                onChange={handleChange}
+                className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+              >
+                <option value="Permanent">Permanent</option>
+                <option value="Temporary">Temporary</option>
+                <option value="Contract">Contract</option>
+              </select>
+            </div>
+            <div className="mb-3">
+              <label className="block text-sm text-gray-700 mb-1">Date of Joining</label>
+              <input
+                type="date"
+                name="dateofjoining"
+                value={formData.dateofjoining || ''}
+                onChange={handleChange}
+                className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+              />
+            </div>
+            <div className="mb-3">
+              <label className="block text-sm text-gray-700 mb-1">Phone Number</label>
+              <input
+                type="text"
+                name="mobile"
+                value={formData.mobile || ''}
+                onChange={handleChange}
+                className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+              />
             </div>
             {/* status */}
-            <div className="mb-4">
-              <label className="block text-gray-700">Status</label>
+            <div className="mb-3">
+              <label className="block text-sm text-gray-700 mb-1">Status</label>
               <select
                 name="status"
-                value={formData.status}
+                value={String(formData.status)}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded"
+                className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
               >
-                <option value={true}>Active</option>
-                <option value={false}>Inactive</option>
+                <option value="true">Active</option>
+                <option value="false">Inactive</option>
               </select>
             </div>
           </div>

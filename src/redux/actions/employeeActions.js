@@ -128,3 +128,36 @@ export const updateEmpStatus = (data) => async (dispatch) => {
     throw error;
   }
 }
+
+export const getNextEmpId = () => async () => {
+  try {
+    const response = await makeApiRequest({ method: GET, url: api.getNextEmpId });
+    return response.data;
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+}
+
+export const toggleEmployeeEditLock = (data) => async (dispatch) => {
+  try {
+    dispatch(setLoading(true));
+    const response = await makeApiRequest({ method: POST, url: api.toggleEditLock, data });
+    dispatch(setLoading(false));
+    return response.data;
+  } catch (error) {
+    console.log(error);
+    dispatch(setLoading(false));
+    throw error;
+  }
+}
+
+export const getEmployeeDocuments = (empId) => async () => {
+  try {
+    const response = await makeApiRequest({ method: GET, url: `${api.getEmployeeDocuments}/${encodeURIComponent(empId)}` });
+    return response.data;
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+}

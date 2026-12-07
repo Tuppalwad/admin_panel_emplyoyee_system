@@ -1,12 +1,38 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { TextInput, DropdownBox, Loading } from '../../components/common';
-import { setEmployee } from '../../redux/actions/employeeActions';
+import { getNextEmpId, setEmployee } from '../../redux/actions/employeeActions';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { useDispatch } from 'react-redux';
 
+const DESIGNATION_OPTIONS = [
+  'Co-Founder',
+  'Founder',
+  'CEO',
+  'CTO',
+  'Project Manager',
+  'Team Lead',
+  'Software Engineer',
+  'Senior Software Engineer',
+  'Full Stack Developer',
+  'Frontend Developer',
+  'Backend Developer',
+  'Mobile App Developer',
+  'UI/UX Designer',
+  'Software Tester',
+  'QA Engineer',
+  'DevOps Engineer',
+  'HR & Admin',
+  'Marketing & Admin',
+  'Business Analyst',
+  'Intern',
+];
+
 const AddEmployee = () => {
+  const [empIdMode, setEmpIdMode] = useState('sequential');
+  const [nextAutoEmpId, setNextAutoEmpId] = useState('');
   const [formData, setFormData] = useState({
+    empId: '',
     firstName: '',
     lastName: '',
     email: '',
@@ -17,12 +43,30 @@ const AddEmployee = () => {
     shift: '',
     status: 'active',
     dateofjoining: new Date().toISOString().split('T')[0], // Default to today's date
-    employeeType: 'Permanent', // Default to full-time
+    employeeType: 'Permanent', // Default to Permanent
     currentEmpId: '',
   });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const dispatch = useDispatch();
+
+  const fetchNextEmpId = async () => {
+    try {
+      const res = await dispatch(getNextEmpId());
+      if (res?.code === 200 && res?.data?.empId) {
+        setNextAutoEmpId(res.data.empId);
+        if (empIdMode === 'sequential') {
+          setFormData((prev) => ({ ...prev, empId: res.data.empId }));
+        }
+      }
+    } catch (error) {
+      console.error('Failed to fetch next employee ID:', error);
+    }
+  };
+
+  useEffect(() => {
+    fetchNextEmpId();
+  }, []);
 
 
   const notify = (message) => toast(message);
@@ -51,12 +95,15 @@ const AddEmployee = () => {
 
   const validate = () => {
     const newErrors = {};
+    if (empIdMode === 'manual' && !formData.empId?.trim()) {
+      newErrors.empId = 'Employee ID is required';
+    }
     if (!formData.firstName) newErrors.firstName = 'First Name is required';
     if (!formData.lastName) newErrors.lastName = 'Last Name is required';
     if (!formData.currentEmpId) newErrors.currentEmpId = 'Current Employee ID is required';
     if (!formData.email) newErrors.email = 'Email is required';
     if (!formData.gender) newErrors.gender = 'Gender is required';
-    if (!formData.role) newErrors.role = 'Role is required';
+    if (!formData.role) newErrors.role = 'Designation is required';
     if (!formData.worktype) newErrors.worktype = 'Work Type is required';
     if (!formData.mobile) newErrors.mobile = 'Mobile Number is required';
     // if (!formData.shift) newErrors.shift = 'Shift is required';
@@ -75,17 +122,20 @@ const AddEmployee = () => {
     e.preventDefault();
     const newErrors = validate();
     let res;
-    // console.log(formData,'kkkk')
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
     } else {
       try {
         setLoading(true);
-        // Submit form data to backend
-        res = await dispatch(setEmployee(formData));
+        const payload = {
+          ...formData,
+          empId: empIdMode === 'manual' ? formData.empId?.trim() : undefined,
+        };
+        res = await dispatch(setEmployee(payload));
         if (res.code === 201) {
           e.target.reset();
-          notify('Employee Added Successfully');
+          notify(`Employee Added Successfully (ID: ${res.data?.empId || ''})`);
+          fetchNextEmpId();
         } else {
           notify(res.message);
         }
@@ -94,9 +144,9 @@ const AddEmployee = () => {
         notify(error.message);
       } finally {
         setLoading(false);
-        console.log(res,'kkkk')
-        if (res.code === 201) {
+        if (res?.code === 201) {
           setFormData({
+            empId: empIdMode === 'sequential' ? nextAutoEmpId : '',
             firstName: '',
             lastName: '',
             email: '',
@@ -105,29 +155,14 @@ const AddEmployee = () => {
             worktype: '',
             mobile: '',
             shift: '',
-            status: '',
-            dateofjoining: '',
-            employeeType: '',
+            status: 'active',
+            dateofjoining: new Date().toISOString().split('T')[0],
+            employeeType: 'Permanent',
             currentEmpId: ''
           });
-          setErrors({
-            firstName: '',
-            lastName: '',
-            email: '',
-            gender: '',
-            role: '',
-            worktype: '',
-            mobile: '',
-            shift: '',
-            status: '',
-            dateofjoining: '',
-            employeeType: '',
-            currentEmpId: ''
-          });
+          setErrors({});
         }
-
       }
-
     }
   };
 
@@ -215,6 +250,53 @@ const AddEmployee = () => {
         placeholder="Enter last name"
       />
 
+      <div>
+        <div className="flex items-center justify-between mb-1">
+          <label className="block text-sm font-medium text-slate-700">
+            Employee ID
+          </label>
+          <div className="flex items-center gap-3 text-xs">
+            <label className="flex items-center gap-1 cursor-pointer">
+              <input
+                type="radio"
+                name="empIdMode"
+                checked={empIdMode === 'sequential'}
+                onChange={() => {
+                  setEmpIdMode('sequential');
+                  setFormData((prev) => ({ ...prev, empId: nextAutoEmpId }));
+                  setErrors((prev) => ({ ...prev, empId: '' }));
+                }}
+              />
+              <span>Auto (Sequential)</span>
+            </label>
+            <label className="flex items-center gap-1 cursor-pointer">
+              <input
+                type="radio"
+                name="empIdMode"
+                checked={empIdMode === 'manual'}
+                onChange={() => {
+                  setEmpIdMode('manual');
+                  setFormData((prev) => ({ ...prev, empId: '' }));
+                }}
+              />
+              <span>Manual</span>
+            </label>
+          </div>
+        </div>
+        <input
+          type="text"
+          name="empId"
+          value={empIdMode === 'sequential' ? (nextAutoEmpId || 'Auto-generated') : formData.empId}
+          onChange={handleChange}
+          readOnly={empIdMode === 'sequential'}
+          placeholder={empIdMode === 'manual' ? 'Enter Employee ID (e.g. EMP0051)' : 'Auto-generated'}
+          className={`w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+            empIdMode === 'sequential' ? 'bg-slate-100 text-slate-600 cursor-not-allowed' : 'bg-white'
+          }`}
+        />
+        {errors.empId && <p className="text-red-500 text-xs mt-1">{errors.empId}</p>}
+      </div>
+
       <TextInput
         label="Current Employee ID"
         name="currentEmpId"
@@ -257,14 +339,7 @@ const AddEmployee = () => {
       <DropdownBox
         label="Designation"
         name="role"
-        options={[
-          'CEO',
-          'CO-FOUNDER',
-          'FOUNDER',
-          'HR',
-          'MANAGER',
-          'DEVELOPER'
-        ]}
+        options={DESIGNATION_OPTIONS}
         value={formData.role}
         onChange={handleChange}
         error={errors.role}
@@ -308,8 +383,8 @@ const AddEmployee = () => {
         name="employeeType"
         options={[
           'Permanent',
-          'Contract',
-          'Intern'
+          'Temporary',
+          'Contract'
         ]}
         value={formData.employeeType}
         onChange={handleChange}
@@ -325,6 +400,7 @@ const AddEmployee = () => {
         type="button"
         onClick={() => {
           setFormData({
+            empId: empIdMode === 'sequential' ? nextAutoEmpId : '',
             firstName: '',
             lastName: '',
             email: '',
@@ -333,7 +409,9 @@ const AddEmployee = () => {
             worktype: '',
             mobile: '',
             shift: '',
-            status: '',
+            status: 'active',
+            dateofjoining: new Date().toISOString().split('T')[0],
+            employeeType: 'Permanent',
             currentEmpId: '',
           });
 

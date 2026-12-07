@@ -11,8 +11,8 @@ const defaultGridOptions = {
 
   suppressRowClickSelection: false,
 
-  rowHeight: 55,
-  headerHeight: 55,
+  rowHeight: 38,
+  headerHeight: 40,
 
   rowSelection: {
     type: 'single',
@@ -24,7 +24,7 @@ const defaultGridOptions = {
     floatingFilter: true,
     resizable: true,
     flex: 1,
-    minWidth: 140,
+    minWidth: 110,
   },
 };
 

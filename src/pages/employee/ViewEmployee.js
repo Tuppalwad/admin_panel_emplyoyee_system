@@ -130,20 +130,14 @@ function ViewEmployee() {
       const employeeData = props.data;
 
       return (
-        <div className="flex items-center gap-2 h-full">
+        <div className="flex items-center w-full h-full gap-1.5">
 
           <button
             onClick={() => handleEdit(employeeData)}
-            className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-200 transition"
+            title="Edit Employee"
+            className="w-7 h-7 rounded-md bg-blue-100 text-blue-600 hover:bg-blue-200 transition flex items-center justify-center text-xs"
           >
             <i className="fas fa-edit"></i>
-          </button>
-
-          <button
-            onClick={() => handleDelete(employeeData.empId)}
-            className="w-8 h-8 rounded-lg bg-red-100 text-red-600 hover:bg-red-200 transition"
-          >
-            <i className="fas fa-trash"></i>
           </button>
 
           <button
@@ -153,14 +147,23 @@ function ViewEmployee() {
                 employeeData.status
               )
             }
-            className={`w-8 h-8 rounded-lg transition ${employeeData.status ? 'bg-green-100 text-green-600 hover:bg-green-200' : 'bg-orange-100 text-orange-600 hover:bg-orange-200'
+            title={employeeData.status ? 'Active — Click to mark Inactive' : 'Inactive — Click to mark Active'}
+            className={`w-7 h-7 rounded-md transition flex items-center justify-center text-xs ${employeeData.status ? 'bg-green-100 text-green-600 hover:bg-green-200' : 'bg-orange-100 text-orange-600 hover:bg-orange-200'
               }`}
           >
             {employeeData.status ? (
-              <i className="fas fa-lock-open"></i>
+              <i className="fas fa-check"></i>
             ) : (
-              <i className="fas fa-lock"></i>
+              <i className="fas fa-times"></i>
             )}
+          </button>
+
+          <button
+            onClick={() => handleDelete(employeeData.empId)}
+            title="Delete Employee"
+            className="ml-auto w-7 h-7 rounded-md bg-red-100 text-red-600 hover:bg-red-200 transition flex items-center justify-center text-xs"
+          >
+            <i className="fas fa-trash"></i>
           </button>
 
         </div>
@@ -172,20 +175,30 @@ function ViewEmployee() {
 
   const columnDefs = useMemo(
     () => [
-      { headerName: 'Employee ID', field: 'empId', filter: true, sortable: true, flex: 1, minWidth: 140 },
-      { headerName: 'Current Employee ID', field: 'currentEmpId', filter: true, sortable: true, flex: 1, minWidth: 170 },
-      // { headerName: 'Full Name', field: 'fullName', filter: true, sortable: true, flex: 1, minWidth: 180 },
-      { headerName: 'First Name', field: 'firstName', filter: true, sortable: true, flex: 1, minWidth: 180 },
-      { headerName: 'Last Name', field: 'lastName', filter: true, sortable: true, flex: 1, minWidth: 180 },
-      { headerName: 'Email', field: 'email', filter: true, sortable: true, flex: 1, minWidth: 220 },
-      { headerName: 'Phone Number', field: 'mobile', filter: true, sortable: true, flex: 1, minWidth: 180 },
+      { headerName: 'Emp ID', field: 'empId', filter: true, sortable: true, flex: 1, minWidth: 105 },
+      { headerName: 'Current ID', field: 'currentEmpId', filter: true, sortable: true, flex: 1, minWidth: 115 },
+      { headerName: 'First Name', field: 'firstName', filter: true, sortable: true, flex: 1, minWidth: 120 },
+      { headerName: 'Last Name', field: 'lastName', filter: true, sortable: true, flex: 1, minWidth: 120 },
+      { headerName: 'Email', field: 'email', filter: true, sortable: true, flex: 1, minWidth: 175 },
+      { headerName: 'Phone', field: 'mobile', filter: true, sortable: true, flex: 1, minWidth: 120 },
       {
         headerName: 'Date of Joining',
-        field: 'dateofjoining',
+        field: 'dateOfJoining',
         filter: 'agDateColumnFilter',
         sortable: true,
+        sort: 'desc',
         flex: 1,
-        minWidth: 220,
+        minWidth: 135,
+        filterParams: {
+          comparator: (filterLocalDateAtMidnight, cellValue) => {
+            if (!cellValue) return -1;
+            const cellDate = new Date(cellValue);
+            const normalized = new Date(cellDate.getFullYear(), cellDate.getMonth(), cellDate.getDate());
+            if (normalized < filterLocalDateAtMidnight) return -1;
+            if (normalized > filterLocalDateAtMidnight) return 1;
+            return 0;
+          },
+        },
         valueFormatter: (params) => {
           if (!params.value) return '';
 
@@ -198,22 +211,17 @@ function ViewEmployee() {
           return `${day}-${month}-${year}`;
         }
       },
-      { headerName: 'Designation', field: 'role', filter: true, sortable: true, flex: 1, minWidth: 140 },
-      { headerName: 'Gender', field: 'gender', filter: true, sortable: true, flex: 1, minWidth: 120 },
-      { headerName: 'Work Type', field: 'worktype', filter: true, sortable: true, flex: 1, minWidth: 140 },
-      { headerName: 'Employee Type', field: 'employeeType', filter: true, sortable: true, flex: 1, minWidth: 180 },
-      
-      {
-        headerName: 'Actions', field: 'actions', minWidth: 150, cellRenderer: 'actionCellRenderer', suppressMovable: true, pinned: 'right',
-        filter: false
-      },
+      { headerName: 'Designation', field: 'role', filter: true, sortable: true, flex: 1, minWidth: 130 },
+      { headerName: 'Gender', field: 'gender', filter: true, sortable: true, flex: 1, minWidth: 95 },
+      { headerName: 'Work Type', field: 'worktype', filter: true, sortable: true, flex: 1, minWidth: 110 },
+      { headerName: 'Employee Type', field: 'employeeType', filter: true, sortable: true, flex: 1, minWidth: 125 },
       {
         headerName: 'Status',
         field: 'status',
-        minWidth: 130,
+        minWidth: 95,
         cellRenderer: (params) => (
           <span
-            className={`px-3 py-1 rounded-full text-xs font-semibold ${params.data.status
+            className={`px-2 py-0.5 rounded-full text-xs font-semibold ${params.data.status
               ? 'bg-green-100 text-green-700'
               : 'bg-red-100 text-red-700'
               }`}
@@ -221,6 +229,10 @@ function ViewEmployee() {
             {params.data.status ? 'Active' : 'Inactive'}
           </span>
         ),
+      },
+      {
+        headerName: 'Actions', field: 'actions', minWidth: 135, cellRenderer: 'actionCellRenderer', suppressMovable: true, pinned: 'right',
+        filter: false, sortable: false
       },
 
     ],
@@ -307,8 +319,10 @@ function ViewEmployee() {
           rowSelection={{ type: 'single' }}
           pagination={true}
           paginationPageSize={itemsPerPage}
+          rowHeight={38}
+          headerHeight={40}
           overlayNoRowsTemplate='<span>No employees found.</span>'
-          style={{ height: 460 }}
+          style={{ height: 420 }}
           className="rounded-xl"
         />
 

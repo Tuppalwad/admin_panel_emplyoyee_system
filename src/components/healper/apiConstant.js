@@ -12,6 +12,7 @@ export const BaseURL= 'https://hrms.mindnerves.com/api/'
 
 export const api = {
     getAllEmployee: "/getallusers",
+    getNextEmpId: "/nextempid",
     setEmployee: "/adduser",
     deleteEmployee: "/deleteuser",
     closeEmployyeeAccount:'/closeaccount',
@@ -21,8 +22,10 @@ export const api = {
     setAdminInfo: "/setadmininfo",
     getAdminInfo: "/getadmin",
     getAllEmployeeinfo: '/getallemployeeinfo',
+    getEmployeeDocuments: '/employee-documents',
     getEmpOnSearch:'/searchinfo',
     updateEmpinfostatus: '/updateuserinfostatus',
+    toggleEditLock: '/toggleeditlock',
     getemployeeattendanceToday: '/getemployeeattendanceToday',
     getemployeeattendanceInfo: '/getemployeeattendanceinfo',
     getemployeeattendanceMonthly: '/getempMonthlyAttendanceAdmin',

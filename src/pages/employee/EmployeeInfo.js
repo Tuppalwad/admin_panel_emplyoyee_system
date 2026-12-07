@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { updateEmpStatus, searchDataOnFilter } from '../../redux/actions/employeeActions';
+import { updateEmpStatus, searchDataOnFilter, toggleEmployeeEditLock } from '../../redux/actions/employeeActions';
 import EmployeeInfoPopup from '../../components/popup/EmployeeInfoPopup';
 import AgGridTable from '../../components/common/AgGridTable';
 import { experienceRange, exportToExcel, skills } from '../../utils/utils';
@@ -20,7 +20,12 @@ const exportColumns = [
     { key: 'dob', label: 'Date of Birth', section: 'Personal Information', accessor: (row) => formatExportDate(row?.dob) },
     { key: 'maritalStatus', label: 'Marital Status', section: 'Personal Information', accessor: (row) => row?.maritalStatus || '' },
     { key: 'spouseName', label: 'Spouse Name', section: 'Personal Information', accessor: (row) => row?.spouseName || '' },
-    { key: 'currentCity', label: 'Current City', section: 'Personal Information', accessor: (row) => row?.currentCity || '' },
+    { key: 'currentCity', label: 'Current City', section: 'Personal Information', accessor: (row) => row?.city || row?.currentCity || '' },
+    { key: 'country', label: 'Country', section: 'Address Information', accessor: (row) => row?.country || '' },
+    { key: 'state', label: 'State', section: 'Address Information', accessor: (row) => row?.state || '' },
+    { key: 'city', label: 'City', section: 'Address Information', accessor: (row) => row?.city || row?.currentCity || '' },
+    { key: 'pincode', label: 'PIN Code', section: 'Address Information', accessor: (row) => row?.pincode || '' },
+    { key: 'fullAddress', label: 'Full Address', section: 'Address Information', accessor: (row) => row?.fullAddress || '' },
 
     // Employment Information
     { key: 'empId', label: 'Employee ID', section: 'Employment Information', accessor: (row) => row?.empId || '' },
@@ -187,7 +192,20 @@ function EmployeeInfo() {
                 headerName: 'Status',
                 field: 'status',
                 cellClass: (params) => (params.value === 'Approve' ? 'text-green-700' : 'text-red-700'),
-                minWidth: 120,
+                minWidth: 100,
+            },
+            {
+                headerName: 'Edit Access',
+                field: 'isEditLocked',
+                minWidth: 115,
+                cellRenderer: (params) => {
+                    const isLocked = params.data?.status === 'Approve' && params.data?.isEditLocked;
+                    return (
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${isLocked ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'}`}>
+                            {isLocked ? 'Locked' : 'Unlocked'}
+                        </span>
+                    );
+                },
             },
             {
                 headerName: 'Actions',
@@ -195,7 +213,7 @@ function EmployeeInfo() {
                 cellRenderer: 'actionCellRenderer',
                 sortable: false,
                 filter: false,
-                minWidth: 120,
+                minWidth: 100,
                 pinned: 'right',
                 suppressMovable: true,
                 cellStyle: { display: 'flex', justifyContent: 'center', alignItems: 'center' },
@@ -237,6 +255,17 @@ function EmployeeInfo() {
             }
         }
     }
+
+    const handleToggleEditLock = async (empId, nextLockState) => {
+        const actionLabel = nextLockState ? 'lock' : 'unlock';
+        if (window.confirm(`Are you sure you want to ${actionLabel} editing access for this employee?`)) {
+            const res = await dispatch(toggleEmployeeEditLock({ empId, isEditLocked: nextLockState }));
+            if (res?.code === 200) {
+                setSelectedEmployee(res.data);
+                fetchdataonSearch();
+            }
+        }
+    };
     const customStyles = {
         control: (base) => ({
             ...base,
@@ -369,11 +398,11 @@ function EmployeeInfo() {
                     columnDefs={columnDefs}
                     gridOptions={{
                         animateRows: true,
-                        rowHeight: 55,
-                        headerHeight: 55,
+                        rowHeight: 38,
+                        headerHeight: 40,
                         defaultColDef: {
                             flex: 1,
-                            minWidth: 120,
+                            minWidth: 110,
                             sortable: true,
                             filter: true,
                             resizable: true,
@@ -387,7 +416,7 @@ function EmployeeInfo() {
                     pagination={true}
                     paginationPageSize={itemsPerPage}
                     overlayNoRowsTemplate="<span>No employee data found</span>"
-                    style={{ height: 460 }}
+                    style={{ height: 420 }}
                     className="rounded-xl"
                 />
 
@@ -402,6 +431,7 @@ function EmployeeInfo() {
                     onClose={() => setIsEditPopupOpen(false)}
                     reject={() => handleReject(selectedEmployee.empId)}
                     approve={() => handleApprove(selectedEmployee.empId)}
+                    onToggleEditLock={(nextLockState) => handleToggleEditLock(selectedEmployee.empId, nextLockState)}
                 />
             )}
 

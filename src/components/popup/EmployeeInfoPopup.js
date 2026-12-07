@@ -2,31 +2,69 @@ import React, { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { Link } from "react-router-dom";
 import { getAssetsByEmpId } from "../../redux/actions/assetAction";
+import { getEmployeeDocuments } from "../../redux/actions/employeeActions";
+import { BaseURL } from "../healper/apiConstant";
+
+const EMPLOYEE_DOC_FIELDS = [
+  { key: "photoUrl", label: "Passport Size Photo", isImage: true },
+  { key: "qualificationMarksheetUrl", label: "Highest Qualification Marksheet" },
+  { key: "aadharUrl", label: "Aadhar Card" },
+  { key: "panUrl", label: "PAN Card" },
+  { key: "offerRelievingLetterUrl", label: "Offer & Relieving Letter" },
+  { key: "passportUrl", label: "Passport" },
+  { key: "passbookUrl", label: "Bank Passbook" },
+  { key: "formA9Url", label: "Form A9" },
+];
+
+const SERVER_ORIGIN = BaseURL.replace(/\/api\/?$/, "");
 
 function EmployeeInfoPopup({
   employee,
   approve,
   reject,
   onClose,
+  onToggleEditLock,
 }) {
   const dispatch = useDispatch();
-  const [formData] = useState({ ...employee });
+  const formData = employee || {};
+
+  const formatAadhar = (val) => {
+    const digits = String(val || "").replace(/\D/g, "");
+    if (!digits) return "N/A";
+    return digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+  };
 
   /* Assets are not merged into the employee record server-side, so they are
      fetched separately and shown as their own section. */
   const [assets, setAssets] = useState([]);
+  const [documents, setDocuments] = useState({});
+  const [docsLoading, setDocsLoading] = useState(false);
 
   useEffect(() => {
-    const fetchAssets = async () => {
+    const fetchAssetsAndDocs = async () => {
       if (!formData.empId) return;
 
-      const res = await dispatch(getAssetsByEmpId(formData.empId));
-      if (res?.code === 200) {
-        setAssets(res.data || []);
+      setDocsLoading(true);
+      try {
+        const [assetRes, docRes] = await Promise.all([
+          dispatch(getAssetsByEmpId(formData.empId)),
+          dispatch(getEmployeeDocuments(formData.empId)),
+        ]);
+
+        if (assetRes?.code === 200) {
+          setAssets(assetRes.data || []);
+        }
+        if (docRes?.code === 200) {
+          setDocuments(docRes.data || {});
+        }
+      } catch (err) {
+        console.error("Failed to fetch employee assets/documents:", err);
+      } finally {
+        setDocsLoading(false);
       }
     };
 
-    fetchAssets();
+    fetchAssetsAndDocs();
   }, [dispatch, formData.empId]);
 
   const formatDate = (date) => {
@@ -127,9 +165,26 @@ function EmployeeInfoPopup({
 
               <InfoCard
                 label="Current City"
-                value={formData.currentCity}
+                value={formData.city || formData.currentCity}
               />
 
+            </div>
+          </div>
+
+          {/* Address Information */}
+          <div className="mb-4">
+            <h3 className="text-base font-semibold border-b pb-2 mb-2.5">
+              Address Information
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+              <InfoCard label="Country" value={formData.country} />
+              <InfoCard label="State" value={formData.state} />
+              <InfoCard label="City" value={formData.city || formData.currentCity} />
+              <InfoCard label="PIN Code" value={formData.pincode} />
+              <div className="md:col-span-2 xl:col-span-4">
+                <InfoCard label="Full Address" value={formData.fullAddress} />
+              </div>
             </div>
           </div>
 
@@ -267,7 +322,7 @@ function EmployeeInfoPopup({
 
               <InfoCard
                 label="Aadhar Number"
-                value={formData.aadharNo}
+                value={formatAadhar(formData.aadharNo)}
               />
 
               <InfoCard
@@ -415,35 +470,123 @@ function EmployeeInfoPopup({
             )}
           </div>
 
+          {/* Uploaded Documents */}
+          <div className="mb-4">
+            <h3 className="text-base font-semibold border-b pb-2 mb-2.5">
+              Uploaded Documents
+            </h3>
+
+            {docsLoading ? (
+              <p className="text-sm text-slate-500">Loading documents...</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+                {EMPLOYEE_DOC_FIELDS.map((doc) => {
+                  const docPath = documents?.[doc.key];
+                  const fullUrl = docPath
+                    ? (docPath.startsWith("http") ? docPath : `${SERVER_ORIGIN}${docPath}`)
+                    : null;
+
+                  return (
+                    <div
+                      key={doc.key}
+                      className="bg-slate-50 border border-slate-200 rounded-lg p-3 flex flex-col justify-between gap-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-xs font-medium text-slate-700">
+                          {doc.label}
+                        </p>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
+                            fullUrl
+                              ? "bg-green-100 text-green-700"
+                              : "bg-slate-200 text-slate-600"
+                          }`}
+                        >
+                          {fullUrl ? "Uploaded" : "Not Uploaded"}
+                        </span>
+                      </div>
+
+                      {fullUrl && doc.isImage && (
+                        <a href={fullUrl} target="_blank" rel="noopener noreferrer">
+                          <img
+                            src={fullUrl}
+                            alt={doc.label}
+                            className="w-full h-24 object-cover rounded border border-slate-200"
+                          />
+                        </a>
+                      )}
+
+                      {fullUrl ? (
+                        <a
+                          href={fullUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-medium transition"
+                        >
+                          <i className="fas fa-eye"></i>
+                          View Document
+                        </a>
+                      ) : (
+                        <span className="text-xs text-slate-400">
+                          No file uploaded
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
         </div>
 
         {/* Footer */}
         <div className="border-t bg-white px-5 py-3">
 
-          <div className="flex justify-end gap-2 flex-wrap">
+          <div className="flex justify-between items-center gap-2 flex-wrap">
 
-            <button
-              onClick={() => approve(formData)}
-              className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm"
-            >
-              <i className="fas fa-check mr-2"></i>
-              Approve
-            </button>
+            {formData.status === "Approve" && onToggleEditLock ? (
+              <button
+                onClick={() => onToggleEditLock(!formData.isEditLocked)}
+                className={`px-4 py-2 rounded-lg text-sm text-white ${
+                  formData.isEditLocked
+                    ? "bg-amber-600 hover:bg-amber-700"
+                    : "bg-slate-600 hover:bg-slate-700"
+                }`}
+              >
+                <i className={`fas ${formData.isEditLocked ? "fa-unlock" : "fa-lock"} mr-2`}></i>
+                {formData.isEditLocked ? "Unlock Edit Access" : "Lock Edit Access"}
+              </button>
+            ) : (
+              <div />
+            )}
 
-            <button
-              onClick={() => reject(formData)}
-              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm"
-            >
-              <i className="fas fa-times mr-2"></i>
-              Reject
-            </button>
+            <div className="flex justify-end gap-2 flex-wrap">
 
-            <button
-              onClick={onClose}
-              className="px-4 py-2 border rounded-lg text-sm hover:bg-gray-100"
-            >
-              Close
-            </button>
+              <button
+                onClick={() => approve(formData)}
+                className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm"
+              >
+                <i className="fas fa-check mr-2"></i>
+                Approve
+              </button>
+
+              <button
+                onClick={() => reject(formData)}
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm"
+              >
+                <i className="fas fa-times mr-2"></i>
+                Reject
+              </button>
+
+              <button
+                onClick={onClose}
+                className="px-4 py-2 border rounded-lg text-sm hover:bg-gray-100"
+              >
+                Close
+              </button>
+
+            </div>
 
           </div>
 
