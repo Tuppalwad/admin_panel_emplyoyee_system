@@ -1,7 +1,7 @@
 import { GET_ALL_EMPLOYEES } from "../actiontypes";
 import { setLoading } from "./helpActions";
 import { GET, POST, PUT, DELETE, api } from '../../components/healper/apiConstant';
-import { makeApiRequest } from "../../services/axios";
+import axiosInstance, { makeApiRequest } from "../../services/axios";
 
 export const getAllEmployees = () => async (dispatch) => {
   try {
@@ -161,3 +161,31 @@ export const getEmployeeDocuments = (empId) => async () => {
     throw error;
   }
 }
+
+export const getEmployeeDocumentFileBlob = async (empId, filename) => {
+  const response = await axiosInstance.get(
+    `${api.getEmployeeDocuments}/file/${encodeURIComponent(empId)}/${encodeURIComponent(filename)}`,
+    { responseType: 'blob' }
+  );
+  return response.data;
+};
+
+export const getAdminNotifications = () => async () => {
+  try {
+    const response = await makeApiRequest({ method: GET, url: api.getAdminNotifications });
+    return response.data;
+  } catch (error) {
+    console.log(error);
+    return null;
+  }
+};
+
+export const deleteAdminNotification = (id) => async () => {
+  try {
+    const response = await makeApiRequest({ method: DELETE, url: `${api.deleteAdminNotification}/${id}` });
+    return response.data;
+  } catch (error) {
+    console.log(error);
+    return null;
+  }
+};

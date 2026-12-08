@@ -26,6 +26,8 @@ export const api = {
     getEmpOnSearch:'/searchinfo',
     updateEmpinfostatus: '/updateuserinfostatus',
     toggleEditLock: '/toggleeditlock',
+    getAdminNotifications: '/notifications/admin',
+    deleteAdminNotification: '/notifications/admin',
     getemployeeattendanceToday: '/getemployeeattendanceToday',
     getemployeeattendanceInfo: '/getemployeeattendanceinfo',
     getemployeeattendanceMonthly: '/getempMonthlyAttendanceAdmin',

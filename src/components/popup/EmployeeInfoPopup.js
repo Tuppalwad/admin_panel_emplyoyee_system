@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { Link } from "react-router-dom";
 import { getAssetsByEmpId } from "../../redux/actions/assetAction";
-import { getEmployeeDocuments } from "../../redux/actions/employeeActions";
-import { BaseURL } from "../healper/apiConstant";
+import { getEmployeeDocuments, getEmployeeDocumentFileBlob } from "../../redux/actions/employeeActions";
 
 const EMPLOYEE_DOC_FIELDS = [
   { key: "photoUrl", label: "Passport Size Photo", isImage: true },
@@ -16,7 +15,15 @@ const EMPLOYEE_DOC_FIELDS = [
   { key: "formA9Url", label: "Form A9" },
 ];
 
-const SERVER_ORIGIN = BaseURL.replace(/\/api\/?$/, "");
+const parseDocFileTarget = (docPath, fallbackEmpId) => {
+  if (!docPath) return null;
+  const cleanPath = docPath.split("?")[0];
+  const parts = cleanPath.split("/").filter(Boolean);
+  const filename = parts[parts.length - 1];
+  const empId = parts.length >= 2 ? parts[parts.length - 2] : fallbackEmpId;
+  if (!empId || !filename) return null;
+  return { empId, filename };
+};
 
 function EmployeeInfoPopup({
   employee,
@@ -39,6 +46,28 @@ function EmployeeInfoPopup({
   const [assets, setAssets] = useState([]);
   const [documents, setDocuments] = useState({});
   const [docsLoading, setDocsLoading] = useState(false);
+  const [docPreviewUrls, setDocPreviewUrls] = useState({});
+  const [previewDoc, setPreviewDoc] = useState(null);
+  const [previewLoadingKey, setPreviewLoadingKey] = useState(null);
+  const createdUrlsRef = useRef([]);
+
+  useEffect(() => {
+    return () => {
+      createdUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      createdUrlsRef.current = [];
+    };
+  }, []);
+
+  const fetchDocObjectUrl = async (docKey, docPath) => {
+    if (docPreviewUrls[docKey]) return docPreviewUrls[docKey];
+    const target = parseDocFileTarget(docPath, formData.empId);
+    if (!target) return null;
+    const blob = await getEmployeeDocumentFileBlob(target.empId, target.filename);
+    const objectUrl = URL.createObjectURL(blob);
+    createdUrlsRef.current.push(objectUrl);
+    setDocPreviewUrls((prev) => ({ ...prev, [docKey]: objectUrl }));
+    return objectUrl;
+  };
 
   useEffect(() => {
     const fetchAssetsAndDocs = async () => {
@@ -55,7 +84,13 @@ function EmployeeInfoPopup({
           setAssets(assetRes.data || []);
         }
         if (docRes?.code === 200) {
-          setDocuments(docRes.data || {});
+          const docsData = docRes.data || {};
+          setDocuments(docsData);
+          if (docsData.photoUrl) {
+            fetchDocObjectUrl("photoUrl", docsData.photoUrl).catch((err) => {
+              console.error("Failed to load employee photo:", err);
+            });
+          }
         }
       } catch (err) {
         console.error("Failed to fetch employee assets/documents:", err);
@@ -66,6 +101,27 @@ function EmployeeInfoPopup({
 
     fetchAssetsAndDocs();
   }, [dispatch, formData.empId]);
+
+  const handleOpenPreview = async (doc, docPath) => {
+    setPreviewLoadingKey(doc.key);
+    try {
+      const objectUrl = await fetchDocObjectUrl(doc.key, docPath);
+      if (objectUrl) {
+        const isImage = Boolean(doc.isImage || /\.(jpe?g|png|webp)$/i.test(docPath));
+        setPreviewDoc({
+          label: doc.label,
+          url: objectUrl,
+          isImage,
+          filename: parseDocFileTarget(docPath, formData.empId)?.filename || doc.label,
+        });
+      }
+    } catch (err) {
+      console.error("Failed to load document preview:", err);
+      alert("Unable to load document preview. Please try again.");
+    } finally {
+      setPreviewLoadingKey(null);
+    }
+  };
 
   const formatDate = (date) => {
     if (!date) return "N/A";
@@ -482,9 +538,8 @@ function EmployeeInfoPopup({
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
                 {EMPLOYEE_DOC_FIELDS.map((doc) => {
                   const docPath = documents?.[doc.key];
-                  const fullUrl = docPath
-                    ? (docPath.startsWith("http") ? docPath : `${SERVER_ORIGIN}${docPath}`)
-                    : null;
+                  const thumbUrl = docPreviewUrls[doc.key];
+                  const isLoadingThis = previewLoadingKey === doc.key;
 
                   return (
                     <div
@@ -497,35 +552,39 @@ function EmployeeInfoPopup({
                         </p>
                         <span
                           className={`px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
-                            fullUrl
+                            docPath
                               ? "bg-green-100 text-green-700"
                               : "bg-slate-200 text-slate-600"
                           }`}
                         >
-                          {fullUrl ? "Uploaded" : "Not Uploaded"}
+                          {docPath ? "Uploaded" : "Not Uploaded"}
                         </span>
                       </div>
 
-                      {fullUrl && doc.isImage && (
-                        <a href={fullUrl} target="_blank" rel="noopener noreferrer">
+                      {docPath && doc.isImage && thumbUrl && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenPreview(doc, docPath)}
+                          className="w-full text-left"
+                        >
                           <img
-                            src={fullUrl}
+                            src={thumbUrl}
                             alt={doc.label}
-                            className="w-full h-24 object-cover rounded border border-slate-200"
+                            className="w-full h-24 object-cover rounded border border-slate-200 hover:opacity-90 transition"
                           />
-                        </a>
+                        </button>
                       )}
 
-                      {fullUrl ? (
-                        <a
-                          href={fullUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-medium transition"
+                      {docPath ? (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenPreview(doc, docPath)}
+                          disabled={isLoadingThis}
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-medium transition disabled:opacity-60"
                         >
-                          <i className="fas fa-eye"></i>
-                          View Document
-                        </a>
+                          <i className={`fas ${isLoadingThis ? "fa-spinner fa-spin" : "fa-eye"}`}></i>
+                          {isLoadingThis ? "Loading..." : "View Document"}
+                        </button>
                       ) : (
                         <span className="text-xs text-slate-400">
                           No file uploaded
@@ -593,6 +652,58 @@ function EmployeeInfoPopup({
         </div>
 
       </div>
+
+      {/* In-App Document Preview Modal */}
+      {previewDoc && (
+        <div
+          className="fixed inset-0 bg-black/70 flex items-center justify-center z-[10000] p-4"
+          onClick={() => setPreviewDoc(null)}
+        >
+          <div
+            className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b bg-slate-50">
+              <h4 className="text-sm font-semibold text-slate-800">
+                {previewDoc.label}
+              </h4>
+              <div className="flex items-center gap-2">
+                <a
+                  href={previewDoc.url}
+                  download={previewDoc.filename}
+                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-medium"
+                >
+                  <i className="fas fa-download mr-1.5"></i>
+                  Download
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewDoc(null)}
+                  className="px-3 py-1.5 border border-slate-300 rounded text-xs font-medium hover:bg-slate-100"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto p-4 bg-slate-100 flex items-center justify-center">
+              {previewDoc.isImage ? (
+                <img
+                  src={previewDoc.url}
+                  alt={previewDoc.label}
+                  className="max-w-full max-h-[75vh] object-contain rounded shadow"
+                />
+              ) : (
+                <iframe
+                  title={previewDoc.label}
+                  src={previewDoc.url}
+                  className="w-full h-[75vh] bg-white rounded border"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useSearchParams } from 'react-router-dom';
 import { updateEmpStatus, searchDataOnFilter, toggleEmployeeEditLock } from '../../redux/actions/employeeActions';
 import EmployeeInfoPopup from '../../components/popup/EmployeeInfoPopup';
 import AgGridTable from '../../components/common/AgGridTable';
@@ -117,11 +118,25 @@ function EmployeeInfo() {
         }
     }, [searchTerm, selectedSkill, selectedExperience, dispatch]);
 
+    const [searchParams, setSearchParams] = useSearchParams();
+    const targetEmpId = searchParams.get('empId');
+
     useEffect(() => {
         const debouncedSearch = debounce(fetchdataonSearch, 500);
         debouncedSearch();
         return () => debouncedSearch.cancel();
     }, [fetchdataonSearch]);
+
+    useEffect(() => {
+        if (!targetEmpId || !filteredData?.length) return;
+        const matched = filteredData.find((emp) => emp.empId === targetEmpId);
+        if (matched) {
+            setSelectedEmployee(matched);
+            setIsEditPopupOpen(true);
+            searchParams.delete('empId');
+            setSearchParams(searchParams, { replace: true });
+        }
+    }, [targetEmpId, filteredData, searchParams, setSearchParams]);
 
 
     const handleSearchChange = (event) => {

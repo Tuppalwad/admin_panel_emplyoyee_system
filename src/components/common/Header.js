@@ -1,21 +1,26 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from 'react-redux';
 import { help } from "../../redux/actions";
 import { auth } from "../../services";
 import logo from '../../asset/logo.png';
 import { getAdmininfo } from "../../redux/actions/adminAction";
+import { getAdminNotifications, deleteAdminNotification } from "../../redux/actions/employeeActions";
 import { jwtDecode } from "jwt-decode";
 
 function Header() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const isSidebarOpen = useSelector((state) => !state.sidebar.isSidebarOpen);
   const [isDropdownOpen, setDropdownOpen] = useState(false);
+  const [isNotifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
   const token = localStorage.getItem('token') || '';
 
   const decode = jwtDecode(token);
   const [adminInfo, setAdminInfo] = useState({});
   const dropdownRef = useRef(null);
+  const notifRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const handleLogout = async () => {
 
@@ -46,6 +51,29 @@ function Header() {
     fetchAdmin();
   }, []);
 
+  const fetchNotifications = async () => {
+    const res = await dispatch(getAdminNotifications());
+    if (res?.code === 200 && Array.isArray(res.data)) {
+      setNotifications(res.data);
+    }
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleDeleteNotification = async (id) => {
+    setNotifications((prev) => prev.filter((item) => item.id !== id));
+    await dispatch(deleteAdminNotification(id));
+  };
+
+  const handleViewEmployeeDetail = (empId) => {
+    setNotifOpen(false);
+    navigate(`/dashboard/employee/viewinfo?empId=${encodeURIComponent(empId)}`);
+  };
+
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (
@@ -53,6 +81,12 @@ function Header() {
         !dropdownRef.current.contains(event.target)
       ) {
         setDropdownOpen(false);
+      }
+      if (
+        notifRef.current &&
+        !notifRef.current.contains(event.target)
+      ) {
+        setNotifOpen(false);
       }
     };
 
@@ -111,11 +145,87 @@ function Header() {
       </div> */}
 
           {/* Notification */}
-          <button className="relative w-10 h-10 rounded-lg hover:bg-gray-100 flex items-center justify-center">
-            <i className="fas fa-bell text-gray-600"></i>
+          <div className="relative" ref={notifRef}>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !isNotifOpen;
+                setNotifOpen(next);
+                if (next) fetchNotifications();
+              }}
+              className="relative w-10 h-10 rounded-lg hover:bg-gray-100 flex items-center justify-center transition"
+            >
+              <i className="fas fa-bell text-gray-600"></i>
 
-            <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full"></span>
-          </button>
+              {notifications.length > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                  {notifications.length > 99 ? '99+' : notifications.length}
+                </span>
+              )}
+            </button>
+
+            {isNotifOpen && (
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-lg border border-gray-200 z-50 overflow-hidden">
+                <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+                  <span className="text-sm font-semibold text-gray-800">
+                    Notifications ({notifications.length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={fetchNotifications}
+                    className="text-xs text-blue-600 hover:text-blue-800"
+                  >
+                    Refresh
+                  </button>
+                </div>
+
+                <div className="max-h-80 overflow-y-auto divide-y divide-gray-100">
+                  {notifications.length === 0 ? (
+                    <div className="px-4 py-6 text-center text-sm text-gray-500">
+                      No new notifications
+                    </div>
+                  ) : (
+                    notifications.map((notif) => (
+                      <div
+                        key={notif.id}
+                        className="px-4 py-3 hover:bg-gray-50 transition flex items-start justify-between gap-2"
+                      >
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-semibold text-gray-800">
+                            {notif.title}
+                          </p>
+                          <p className="text-xs text-gray-600 mt-0.5 break-words">
+                            {notif.message}
+                          </p>
+                          <div className="flex items-center justify-between gap-2 mt-2">
+                            <span className="text-[11px] text-gray-400">
+                              {new Date(notif.createdAt).toLocaleString('en-GB')}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleViewEmployeeDetail(notif.empId)}
+                              className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-[11px] font-medium transition"
+                            >
+                              View Details
+                            </button>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteNotification(notif.id)}
+                          title="Delete notification"
+                          className="w-6 h-6 rounded hover:bg-red-100 text-gray-400 hover:text-red-600 flex items-center justify-center shrink-0 transition"
+                        >
+                          <i className="fas fa-times text-xs"></i>
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* User Dropdown */}
         <div className="relative" ref={dropdownRef}>
