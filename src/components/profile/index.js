@@ -258,7 +258,7 @@ const Profile = () => {
                         <DropdownBox
                             label="Work Type"
                             name="worktype"
-                            options={['WFO', 'WFH', 'Client Location']}
+                            options={['WFO', 'WFH',"Hybrid", 'Client Location']}
                             value={formData?.worktype}
                             onChange={handleChange}
                             error={errors.worktype}
@@ -407,7 +407,7 @@ const Profile = () => {
                             <DropdownBox
                                 label="Work Type"
                                 name="worktype"
-                                options={['WFO', 'WFH', 'Client Location']}
+                                options={['WFO', 'WFH', 'Hybrid','Client Location']}
                                 value={formData.worktype}
                                 onChange={handleChange}
                                 error={errors.worktype}

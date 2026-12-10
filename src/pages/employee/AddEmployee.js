@@ -351,6 +351,7 @@ const AddEmployee = () => {
         options={[
           'WFO',
           'WFH',
+          'Hybrid',
           'Client Location'
         ]}
         value={formData.worktype}

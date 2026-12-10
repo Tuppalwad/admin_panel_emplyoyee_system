@@ -155,6 +155,7 @@ function EditEmployeePopup({ employee, onSave, onClose }) {
               >
                 <option value="WFO">WFO</option>
                 <option value="WFH">WFH</option>
+                <option value="Hybrid">Hybrid</option>
                 <option value="Client Location">Client Location</option>
               </select>
             </div>
