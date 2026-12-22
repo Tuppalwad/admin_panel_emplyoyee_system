@@ -103,10 +103,9 @@ function EditEmployeePopup({ employee, onSave, onClose }) {
               <input
                 type="text"
                 name="currentEmpId"
-                value={formData.currentEmpId || ''}
-                onChange={(e) => setFormData({ ...formData, currentEmpId: e.target.value.toUpperCase() })}
-                placeholder="e.g. MN00001"
-                className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+                value={formData.currentEmpId || formData.empId || ''}
+                readOnly
+                className="w-full px-3 py-2 border border-gray-300 rounded text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
               />
             </div>
             <div className="mb-4">
