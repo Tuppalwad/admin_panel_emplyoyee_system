@@ -32,7 +32,6 @@ const AddEmployee = () => {
   const [empIdMode, setEmpIdMode] = useState('sequential');
   const [nextAutoEmpId, setNextAutoEmpId] = useState('');
   const [formData, setFormData] = useState({
-    empId: '',
     firstName: '',
     lastName: '',
     email: '',
@@ -56,7 +55,7 @@ const AddEmployee = () => {
       if (res?.code === 200 && res?.data?.empId) {
         setNextAutoEmpId(res.data.empId);
         if (empIdMode === 'sequential') {
-          setFormData((prev) => ({ ...prev, empId: res.data.empId }));
+          setFormData((prev) => ({ ...prev, currentEmpId: res.data.empId }));
         }
       }
     } catch (error) {
@@ -95,12 +94,16 @@ const AddEmployee = () => {
 
   const validate = () => {
     const newErrors = {};
-    if (empIdMode === 'manual' && !formData.empId?.trim()) {
-      newErrors.empId = 'Employee ID is required';
+    if (empIdMode === 'manual') {
+      const trimmedId = (formData.currentEmpId || '').trim().toUpperCase();
+      if (!trimmedId) {
+        newErrors.currentEmpId = 'Employee ID is required';
+      } else if (!trimmedId.startsWith('MN')) {
+        newErrors.currentEmpId = 'Employee ID must start with MN (e.g. MN00001)';
+      }
     }
     if (!formData.firstName) newErrors.firstName = 'First Name is required';
     if (!formData.lastName) newErrors.lastName = 'Last Name is required';
-    if (!formData.currentEmpId) newErrors.currentEmpId = 'Current Employee ID is required';
     if (!formData.email) newErrors.email = 'Email is required';
     if (!formData.gender) newErrors.gender = 'Gender is required';
     if (!formData.role) newErrors.role = 'Designation is required';
@@ -129,7 +132,7 @@ const AddEmployee = () => {
         setLoading(true);
         const payload = {
           ...formData,
-          empId: empIdMode === 'manual' ? formData.empId?.trim() : undefined,
+          currentEmpId: empIdMode === 'manual' ? formData.currentEmpId?.trim().toUpperCase() : undefined,
         };
         res = await dispatch(setEmployee(payload));
         if (res.code === 201) {
@@ -146,7 +149,6 @@ const AddEmployee = () => {
         setLoading(false);
         if (res?.code === 201) {
           setFormData({
-            empId: empIdMode === 'sequential' ? nextAutoEmpId : '',
             firstName: '',
             lastName: '',
             email: '',
@@ -158,7 +160,7 @@ const AddEmployee = () => {
             status: 'active',
             dateofjoining: new Date().toISOString().split('T')[0],
             employeeType: 'Permanent',
-            currentEmpId: ''
+            currentEmpId: empIdMode === 'sequential' ? nextAutoEmpId : '',
           });
           setErrors({});
         }
@@ -253,7 +255,7 @@ const AddEmployee = () => {
       <div>
         <div className="flex items-center justify-between mb-1">
           <label className="block text-sm font-medium text-slate-700">
-            Employee ID
+            Employee ID (MNXXXXX)
           </label>
           <div className="flex items-center gap-3 text-xs">
             <label className="flex items-center gap-1 cursor-pointer">
@@ -263,8 +265,8 @@ const AddEmployee = () => {
                 checked={empIdMode === 'sequential'}
                 onChange={() => {
                   setEmpIdMode('sequential');
-                  setFormData((prev) => ({ ...prev, empId: nextAutoEmpId }));
-                  setErrors((prev) => ({ ...prev, empId: '' }));
+                  setFormData((prev) => ({ ...prev, currentEmpId: nextAutoEmpId }));
+                  setErrors((prev) => ({ ...prev, currentEmpId: '' }));
                 }}
               />
               <span>Auto (Sequential)</span>
@@ -276,7 +278,7 @@ const AddEmployee = () => {
                 checked={empIdMode === 'manual'}
                 onChange={() => {
                   setEmpIdMode('manual');
-                  setFormData((prev) => ({ ...prev, empId: '' }));
+                  setFormData((prev) => ({ ...prev, currentEmpId: '' }));
                 }}
               />
               <span>Manual</span>
@@ -285,27 +287,21 @@ const AddEmployee = () => {
         </div>
         <input
           type="text"
-          name="empId"
-          value={empIdMode === 'sequential' ? (nextAutoEmpId || 'Auto-generated') : formData.empId}
-          onChange={handleChange}
+          name="currentEmpId"
+          value={empIdMode === 'sequential' ? (nextAutoEmpId || 'Auto-generated (MNXXXXX)') : formData.currentEmpId}
+          onChange={(e) => {
+            const val = e.target.value.toUpperCase();
+            setFormData((prev) => ({ ...prev, currentEmpId: val }));
+            setErrors((prev) => ({ ...prev, currentEmpId: '' }));
+          }}
           readOnly={empIdMode === 'sequential'}
-          placeholder={empIdMode === 'manual' ? 'Enter Employee ID (e.g. EMP0051)' : 'Auto-generated'}
+          placeholder={empIdMode === 'manual' ? 'Enter Employee ID (e.g. MN00001)' : 'Auto-generated'}
           className={`w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
             empIdMode === 'sequential' ? 'bg-slate-100 text-slate-600 cursor-not-allowed' : 'bg-white'
           }`}
         />
-        {errors.empId && <p className="text-red-500 text-xs mt-1">{errors.empId}</p>}
+        {errors.currentEmpId && <p className="text-red-500 text-xs mt-1">{errors.currentEmpId}</p>}
       </div>
-
-      <TextInput
-        label="Current Employee ID"
-        name="currentEmpId"
-        type="text"
-        value={formData.currentEmpId}
-        onChange={handleChange}
-        error={errors.currentEmpId}
-        placeholder="Enter current employee ID"
-      />
 
       <TextInput
         label="Email Address"
@@ -401,7 +397,6 @@ const AddEmployee = () => {
         type="button"
         onClick={() => {
           setFormData({
-            empId: empIdMode === 'sequential' ? nextAutoEmpId : '',
             firstName: '',
             lastName: '',
             email: '',
@@ -413,7 +408,7 @@ const AddEmployee = () => {
             status: 'active',
             dateofjoining: new Date().toISOString().split('T')[0],
             employeeType: 'Permanent',
-            currentEmpId: '',
+            currentEmpId: empIdMode === 'sequential' ? nextAutoEmpId : '',
           });
 
           setErrors({});

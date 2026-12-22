@@ -175,8 +175,15 @@ function ViewEmployee() {
 
   const columnDefs = useMemo(
     () => [
-      { headerName: 'Emp ID', field: 'empId', filter: true, sortable: true, flex: 1, minWidth: 105 },
-      { headerName: 'Current ID', field: 'currentEmpId', filter: true, sortable: true, flex: 1, minWidth: 115 },
+      {
+        headerName: 'Employee ID',
+        field: 'currentEmpId',
+        valueGetter: (params) => params.data?.currentEmpId || params.data?.empId || '',
+        filter: true,
+        sortable: true,
+        flex: 1,
+        minWidth: 120
+      },
       { headerName: 'First Name', field: 'firstName', filter: true, sortable: true, flex: 1, minWidth: 120 },
       { headerName: 'Last Name', field: 'lastName', filter: true, sortable: true, flex: 1, minWidth: 120 },
       { headerName: 'Email', field: 'email', filter: true, sortable: true, flex: 1, minWidth: 175 },
@@ -281,16 +288,6 @@ function ViewEmployee() {
 
           <div className="flex items-center gap-2">
 
-            <div className="bg-blue-50 border border-blue-100 rounded-lg px-4 py-2">
-              <p className="text-xs text-blue-600">
-                Total Employees
-              </p>
-
-              <h3 className="text-lg font-bold text-blue-700">
-                {allEmployees.length}
-              </h3>
-            </div>
-
             <Link
               to="/dashboard/employee/add"
               className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition"
@@ -301,6 +298,47 @@ function ViewEmployee() {
 
           </div>
 
+        </div>
+
+        {/* Employee Summary Counts */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-4">
+          <div className="bg-blue-50 border border-blue-100 rounded-lg px-3 py-2">
+            <p className="text-[11px] text-blue-600 font-medium">Total Employees</p>
+            <h3 className="text-lg font-bold text-blue-700">{allEmployees.length}</h3>
+          </div>
+          <div className="bg-green-50 border border-green-100 rounded-lg px-3 py-2">
+            <p className="text-[11px] text-green-600 font-medium">Active</p>
+            <h3 className="text-lg font-bold text-green-700">
+              {allEmployees.filter((e) => e.status === true).length}
+            </h3>
+          </div>
+          <div className="bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+            <p className="text-[11px] text-red-600 font-medium">Inactive</p>
+            <h3 className="text-lg font-bold text-red-700">
+              {allEmployees.filter((e) => e.status === false).length}
+            </h3>
+          </div>
+          <div className="bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2">
+            <p className="text-[11px] text-indigo-600 font-medium">Permanent</p>
+            <h3 className="text-lg font-bold text-indigo-700">
+              {allEmployees.filter((e) => (e.employeeType || '').toLowerCase() === 'permanent').length}
+            </h3>
+          </div>
+          <div className="bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+            <p className="text-[11px] text-amber-600 font-medium">Temporary</p>
+            <h3 className="text-lg font-bold text-amber-700">
+              {allEmployees.filter((e) => (e.employeeType || '').toLowerCase() === 'temporary').length}
+            </h3>
+          </div>
+          <div className="bg-purple-50 border border-purple-100 rounded-lg px-3 py-2">
+            <p className="text-[11px] text-purple-600 font-medium">Contract</p>
+            <h3 className="text-lg font-bold text-purple-700">
+              {allEmployees.filter((e) => {
+                const t = (e.employeeType || '').toLowerCase();
+                return t === 'contract' || t === 'contractual';
+              }).length}
+            </h3>
+          </div>
         </div>
 
       </div>

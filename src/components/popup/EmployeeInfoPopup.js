@@ -254,12 +254,7 @@ function EmployeeInfoPopup({
 
               <InfoCard
                 label="Employee ID"
-                value={formData.empId}
-              />
-
-              <InfoCard
-                label="Current Employee ID"
-                value={formData.currentEmpId}
+                value={formData.currentEmpId || formData.empId}
               />
 
               <InfoCard

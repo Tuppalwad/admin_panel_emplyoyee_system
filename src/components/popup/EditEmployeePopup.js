@@ -98,26 +98,15 @@ function EditEmployeePopup({ employee, onSave, onClose }) {
                 className="w-full px-3 py-2 border border-gray-300 rounded"
               />
             </div>
-            <div className="mb-4">
-              <label className="block text-gray-700">Employee ID</label>
-              <input
-                type="text"
-                name="empId"
-                value={formData.empId}
-                onChange={handleChange}
-                // not editable 
-                readOnly
-                className="w-full px-3 py-2 border border-gray-300 rounded bg-gray-100 cursor-not-allowed"
-              />
-            </div>
-            <div className="mb-4">
-              <label className="block text-gray-700">Current Employee ID</label>
+            <div className="mb-3">
+              <label className="block text-sm text-gray-700 mb-1">Employee ID</label>
               <input
                 type="text"
                 name="currentEmpId"
-                value={formData.currentEmpId}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded"
+                value={formData.currentEmpId || ''}
+                onChange={(e) => setFormData({ ...formData, currentEmpId: e.target.value.toUpperCase() })}
+                placeholder="e.g. MN00001"
+                className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
               />
             </div>
             <div className="mb-4">

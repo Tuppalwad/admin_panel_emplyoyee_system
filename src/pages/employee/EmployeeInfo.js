@@ -29,8 +29,7 @@ const exportColumns = [
     { key: 'fullAddress', label: 'Full Address', section: 'Address Information', accessor: (row) => row?.fullAddress || '' },
 
     // Employment Information
-    { key: 'empId', label: 'Employee ID', section: 'Employment Information', accessor: (row) => row?.empId || '' },
-    { key: 'currentEmpId', label: 'Current Employee ID', section: 'Employment Information', accessor: (row) => row?.currentEmpId || '' },
+    { key: 'empId', label: 'Employee ID', section: 'Employment Information', accessor: (row) => row?.currentEmpId || row?.empId || '' },
     { key: 'dateOfJoining', label: 'Date Of Joining', section: 'Employment Information', accessor: (row) => formatExportDate(row?.dateOfJoining) },
     { key: 'designation', label: 'Designation', section: 'Employment Information', accessor: (row) => row?.designation || '' },
     { key: 'employmentType', label: 'Employment Type', section: 'Employment Information', accessor: (row) => row?.employmentType || '' },
@@ -170,7 +169,11 @@ function EmployeeInfo() {
 
     const columnDefs = useMemo(
         () => [
-            { headerName: 'Employee ID', field: 'empId', minWidth: 130 },
+            {
+                headerName: 'Employee ID',
+                valueGetter: (params) => params.data?.currentEmpId || params.data?.empId || '',
+                minWidth: 130
+            },
             {
                 headerName: 'Full Name',
                 valueGetter: (params) => {
